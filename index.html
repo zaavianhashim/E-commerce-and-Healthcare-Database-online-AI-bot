@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NexBot — AI Business Assistant Demo</title>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0A0B0F;
+  --surface:#111318;
+  --surface2:#181C25;
+  --surface3:#1E2330;
+  --border:#ffffff0f;
+  --border2:#ffffff18;
+  --border3:#ffffff28;
+  --text:#F0F2F8;
+  --text2:#8B92A8;
+  --text3:#555D72;
+  --blue:#3B82F6;
+  --blue-dim:#1D3461;
+  --blue-glow:#3B82F620;
+  --green:#10B981;
+  --green-dim:#0D3B2E;
+  --green-glow:#10B98120;
+  --amber:#F59E0B;
+  --amber-dim:#3B2800;
+  --red:#EF4444;
+  --red-dim:#3B0F0F;
+  --purple:#8B5CF6;
+  --purple-dim:#2D1B69;
+  --r:14px;--r-sm:8px;--r-lg:20px;
+}
+body{font-family:'Sora',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden}
+
+/* ── LAYOUT ── */
+.app{display:grid;grid-template-columns:220px 1fr;grid-template-rows:auto 1fr;min-height:100vh}
+.topbar{grid-column:1/-1;background:var(--surface);border-bottom:1px solid var(--border);padding:0 24px;height:58px;display:flex;align-items:center;gap:16px}
+.logo{display:flex;align-items:center;gap:10px;font-size:16px;font-weight:700;letter-spacing:-0.02em}
+.logo-mark{width:32px;height:32px;border-radius:10px;background:linear-gradient(135deg,#3B82F6,#8B5CF6);display:flex;align-items:center;justify-content:center;font-size:15px}
+.topbar-right{margin-left:auto;display:flex;align-items:center;gap:12px}
+.live-chip{display:flex;align-items:center;gap:6px;font-size:11px;font-weight:600;letter-spacing:0.06em;color:var(--green);background:var(--green-dim);border:1px solid #10B98130;padding:5px 11px;border-radius:20px;text-transform:uppercase}
+.live-dot{width:6px;height:6px;border-radius:50%;background:var(--green);animation:pulse 1.8s infinite}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.4;transform:scale(.8)}}
+.mode-toggle{display:flex;background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:3px;gap:3px}
+.mtab{padding:6px 14px;border-radius:7px;border:none;background:transparent;color:var(--text2);font-size:12px;font-weight:600;cursor:pointer;font-family:inherit;transition:all .2s;letter-spacing:.01em}
+.mtab.a-shop{background:var(--blue);color:#fff;box-shadow:0 0 16px var(--blue-glow)}
+.mtab.a-health{background:var(--green);color:#fff;box-shadow:0 0 16px var(--green-glow)}
+
+/* ── SIDEBAR ── */
+.sidebar{background:var(--surface);border-right:1px solid var(--border);padding:20px 12px;display:flex;flex-direction:column;gap:4px}
+.nav-section{font-size:10px;font-weight:600;letter-spacing:.1em;color:var(--text3);text-transform:uppercase;padding:12px 10px 6px}
+.nav-item{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:var(--r-sm);cursor:pointer;font-size:13px;font-weight:500;color:var(--text2);transition:all .15s;border:1px solid transparent;user-select:none}
+.nav-item:hover{background:var(--surface2);color:var(--text)}
+.nav-item.active{background:var(--surface3);color:var(--text);border-color:var(--border2)}
+.nav-item .ni{font-size:15px;width:20px;text-align:center}
+.nav-badge{margin-left:auto;font-size:10px;font-weight:700;padding:2px 7px;border-radius:10px;background:var(--blue-dim);color:var(--blue)}
+.sidebar-bottom{margin-top:auto;padding-top:16px;border-top:1px solid var(--border)}
+
+/* ── MAIN ── */
+.main{padding:24px;overflow-y:auto;display:flex;flex-direction:column;gap:20px}
+
+/* ── STATS ROW ── */
+.stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.stat-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:18px 20px;position:relative;overflow:hidden;transition:border-color .2s}
+.stat-card:hover{border-color:var(--border2)}
+.stat-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;border-radius:2px 2px 0 0}
+.stat-card.blue::before{background:linear-gradient(90deg,var(--blue),transparent)}
+.stat-card.green::before{background:linear-gradient(90deg,var(--green),transparent)}
+.stat-card.amber::before{background:linear-gradient(90deg,var(--amber),transparent)}
+.stat-card.purple::before{background:linear-gradient(90deg,var(--purple),transparent)}
+.stat-label{font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--text3);margin-bottom:10px}
+.stat-val{font-size:26px;font-weight:700;letter-spacing:-.02em;font-family:'JetBrains Mono',monospace}
+.stat-val.blue{color:var(--blue)}
+.stat-val.green{color:var(--green)}
+.stat-val.amber{color:var(--amber)}
+.stat-val.purple{color:var(--purple)}
+.stat-sub{font-size:12px;color:var(--text3);margin-top:4px}
+.stat-trend{display:inline-flex;align-items:center;gap:3px;font-size:11px;font-weight:600;margin-top:6px;padding:2px 7px;border-radius:6px}
+.trend-up{background:#10B98115;color:var(--green)}
+.trend-dn{background:#EF444415;color:var(--red)}
+
+/* ── GRID BOTTOM ── */
+.bottom-grid{display:grid;grid-template-columns:1fr 380px;gap:20px;align-items:start}
+
+/* ── PANEL ── */
+.panel{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);overflow:hidden}
+.panel-head{padding:16px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px}
+.panel-title{font-size:14px;font-weight:600;flex:1}
+.panel-badge{font-size:11px;font-weight:700;padding:3px 9px;border-radius:8px}
+.badge-blue{background:var(--blue-dim);color:var(--blue)}
+.badge-green{background:var(--green-dim);color:var(--green)}
+.badge-amber{background:var(--amber-dim);color:var(--amber)}
+.badge-red{background:var(--red-dim);color:var(--red)}
+.badge-purple{background:var(--purple-dim);color:var(--purple)}
+
+/* ── TABS ── */
+.tab-bar{display:flex;gap:2px;background:var(--surface2);border-radius:9px;padding:3px;margin:14px 20px 0}
+.ptab{flex:1;padding:7px;border-radius:7px;border:none;background:transparent;color:var(--text2);font-size:12px;font-weight:600;cursor:pointer;font-family:inherit;transition:all .2s;text-align:center}
+.ptab.on{background:var(--surface3);color:var(--text);border:1px solid var(--border2)}
+
+/* ── ORDERS TABLE ── */
+.tbl-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{padding:10px 20px;text-align:left;font-size:10px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--text3);border-bottom:1px solid var(--border);white-space:nowrap}
+td{padding:12px 20px;border-bottom:1px solid var(--border);color:var(--text2);vertical-align:middle}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:#ffffff03}
+.order-id{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--blue);font-weight:500}
+.cust-name{color:var(--text);font-weight:500}
+.status-chip{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:600;padding:4px 10px;border-radius:20px;white-space:nowrap}
+.s-delivered{background:var(--green-dim);color:var(--green);border:1px solid #10B98122}
+.s-shipped{background:var(--blue-dim);color:var(--blue);border:1px solid #3B82F622}
+.s-processing{background:var(--amber-dim);color:var(--amber);border:1px solid #F59E0B22}
+.s-cancelled{background:var(--red-dim);color:var(--red);border:1px solid #EF444422}
+.s-dot{width:5px;height:5px;border-radius:50%;background:currentColor}
+.product-tag{font-size:11px;background:var(--surface2);border:1px solid var(--border);padding:3px 8px;border-radius:6px;color:var(--text2);display:inline-block}
+.amount{font-family:'JetBrains Mono',monospace;font-size:13px;color:var(--text);font-weight:500}
+
+/* ── CUSTOMERS ── */
+.cust-list{padding:0 20px 16px}
+.cust-row{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--border)}
+.cust-row:last-child{border-bottom:none}
+.avatar{width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;flex-shrink:0}
+.av-blue{background:var(--blue-dim);color:var(--blue)}
+.av-green{background:var(--green-dim);color:var(--green)}
+.av-purple{background:var(--purple-dim);color:var(--purple)}
+.av-amber{background:var(--amber-dim);color:var(--amber)}
+.cust-info .cn{font-size:13px;font-weight:600;color:var(--text)}
+.cust-info .ce{font-size:11px;color:var(--text3);margin-top:1px}
+.cust-right{margin-left:auto;text-align:right}
+.cust-right .cv{font-size:13px;font-weight:600;color:var(--text);font-family:'JetBrains Mono',monospace}
+.cust-right .co{font-size:11px;color:var(--text3);margin-top:1px}
+
+/* ── CHATBOT ── */
+.chat-panel{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);overflow:hidden;display:flex;flex-direction:column;height:580px}
+.chat-head{padding:14px 18px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px;background:var(--surface2)}
+.chat-avatar{width:38px;height:38px;border-radius:11px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0}
+.ca-shop{background:var(--blue-dim);box-shadow:0 0 20px var(--blue-glow)}
+.ca-health{background:var(--green-dim);box-shadow:0 0 20px var(--green-glow)}
+.chat-meta .cn{font-size:14px;font-weight:600}
+.chat-meta .cs{font-size:11px;color:var(--text3);display:flex;align-items:center;gap:5px;margin-top:2px}
+.ai-badge{margin-left:auto;font-size:10px;font-weight:700;letter-spacing:.05em;padding:4px 9px;border-radius:6px;background:var(--surface3);border:1px solid var(--border2);color:var(--text2);font-family:'JetBrains Mono',monospace}
+
+.messages{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:12px;background:var(--bg)}
+.messages::-webkit-scrollbar{width:3px}
+.messages::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px}
+
+.mrow{display:flex;align-items:flex-end;gap:8px;max-width:88%}
+.mrow.bot{align-self:flex-start}
+.mrow.user{align-self:flex-end;flex-direction:row-reverse}
+.micon{width:28px;height:28px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0}
+.mi-shop{background:var(--blue-dim)}
+.mi-health{background:var(--green-dim)}
+.mbub{padding:10px 14px;border-radius:13px;font-size:13px;line-height:1.65;word-break:break-word;max-width:100%}
+.bot .mbub{background:var(--surface);border:1px solid var(--border2);color:var(--text);border-bottom-left-radius:4px}
+.user .mbub{color:#fff;border-bottom-right-radius:4px}
+.user.shop .mbub{background:var(--blue);box-shadow:0 2px 12px var(--blue-glow)}
+.user.health .mbub{background:var(--green);box-shadow:0 2px 12px var(--green-glow)}
+
+.typing-dots{display:flex;gap:4px;align-items:center;padding:2px 0}
+.typing-dots span{width:6px;height:6px;border-radius:50%;background:var(--text3);animation:tdb 1.2s infinite}
+.typing-dots span:nth-child(2){animation-delay:.2s}
+.typing-dots span:nth-child(3){animation-delay:.4s}
+@keyframes tdb{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-5px)}}
+
+.qr-bar{padding:8px 12px;display:flex;flex-wrap:wrap;gap:6px;border-top:1px solid var(--border);background:var(--surface)}
+.qbtn{padding:5px 11px;border-radius:16px;border:1px solid var(--border2);background:transparent;color:var(--text2);font-size:11px;font-weight:500;cursor:pointer;font-family:inherit;transition:all .15s;white-space:nowrap}
+.qbtn:hover{background:var(--surface2);color:var(--text);border-color:var(--border3)}
+
+.chat-input-row{display:flex;gap:8px;align-items:flex-end;padding:10px 12px;border-top:1px solid var(--border);background:var(--surface)}
+textarea.cinp{flex:1;background:var(--surface2);border:1px solid var(--border2);border-radius:10px;padding:9px 13px;font-size:13px;font-family:inherit;color:var(--text);outline:none;resize:none;line-height:1.5;transition:border-color .15s}
+textarea.cinp::placeholder{color:var(--text3)}
+textarea.cinp:focus{border-color:var(--border3)}
+.csend{width:38px;height:38px;border-radius:10px;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all .15s;color:#fff}
+.csend:active{transform:scale(.9)}
+.csend svg{width:16px;height:16px}
+.csend.shop{background:var(--blue);box-shadow:0 0 12px var(--blue-glow)}
+.csend.health{background:var(--green);box-shadow:0 0 12px var(--green-glow)}
+
+.chat-foot{font-size:10px;color:var(--text3);text-align:center;padding:6px;border-top:1px solid var(--border);letter-spacing:.03em;background:var(--surface)}
+
+/* ── TRACKING PANEL ── */
+.track-item{padding:16px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:14px}
+.track-item:last-child{border-bottom:none}
+.track-icon{width:40px;height:40px;border-radius:11px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0}
+.track-info{flex:1}
+.track-info .ti-id{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--blue);font-weight:500}
+.track-info .ti-name{font-size:13px;font-weight:600;color:var(--text);margin-top:2px}
+.track-info .ti-dest{font-size:11px;color:var(--text3);margin-top:2px}
+.track-right{text-align:right;flex-shrink:0}
+.track-eta{font-size:12px;font-weight:600;color:var(--text);margin-bottom:4px}
+.track-bar{width:80px;height:4px;background:var(--surface3);border-radius:4px;overflow:hidden}
+.track-fill{height:100%;border-radius:4px;transition:width .3s}
+.tf-blue{background:var(--blue)}
+.tf-green{background:var(--green)}
+.tf-amber{background:var(--amber)}
+
+/* ── TABS CONTENT ── */
+.tab-content{display:none}
+.tab-content.active{display:block}
+
+/* ── ANIMATIONS ── */
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.anim{animation:fadeIn .4s ease both}
+
+/* ── RESPONSIVE ── */
+@media(max-width:900px){
+  .app{grid-template-columns:1fr}
+  .sidebar{display:none}
+  .stats-row{grid-template-columns:repeat(2,1fr)}
+  .bottom-grid{grid-template-columns:1fr}
+}
+@media(max-width:600px){
+  .stats-row{grid-template-columns:1fr 1fr}
+  .main{padding:14px}
+}
+</style>
+</head>
+<body>
+<div class="app">
+
+<!-- TOPBAR -->
+<div class="topbar">
+  <div class="logo">
+    <div class="logo-mark">⚡</div>
+    NexBot
+  </div>
+  <div style="width:1px;height:24px;background:var(--border);margin:0 4px"></div>
+  <span style="font-size:12px;color:var(--text3);font-weight:500">AI Business Dashboard</span>
+  <div class="topbar-right">
+    <div class="live-chip"><div class="live-dot"></div> Live Demo</div>
+    <div class="mode-toggle">
+      <button class="mtab a-shop" id="tabShop" onclick="switchMode('shop')">🛍 E-commerce</button>
+      <button class="mtab" id="tabHealth" onclick="switchMode('health')">🏥 Health Clinic</button>
+    </div>
+  </div>
+</div>
+
+<!-- SIDEBAR -->
+<div class="sidebar">
+  <div class="nav-section">Main</div>
+  <div class="nav-item active"><span class="ni">📊</span> Dashboard</div>
+  <div class="nav-item"><span class="ni">📦</span> Orders <span class="nav-badge">8</span></div>
+  <div class="nav-item"><span class="ni">👥</span> Customers</div>
+  <div class="nav-item"><span class="ni">🚚</span> Delivery</div>
+  <div class="nav-section">Analytics</div>
+  <div class="nav-item"><span class="ni">💰</span> Revenue</div>
+  <div class="nav-item"><span class="ni">📈</span> Reports</div>
+  <div class="nav-section">Support</div>
+  <div class="nav-item active"><span class="ni">🤖</span> AI Chatbot</div>
+  <div class="nav-item"><span class="ni">⚙️</span> Settings</div>
+  <div class="sidebar-bottom">
+    <div class="nav-item" style="cursor:default">
+      <span class="ni">✦</span>
+      <span style="font-size:11px;color:var(--text3)">Powered by Claude AI</span>
+    </div>
+  </div>
+</div>
+
+<!-- MAIN -->
+<div class="main">
+
+  <!-- STATS -->
+  <div class="stats-row anim" id="statsRow"></div>
+
+  <!-- BOTTOM GRID -->
+  <div class="bottom-grid">
+
+    <!-- LEFT PANEL: Orders + Customers + Delivery -->
+    <div style="display:flex;flex-direction:column;gap:20px">
+
+      <!-- DATA PANEL -->
+      <div class="panel anim" style="animation-delay:.1s">
+        <div class="panel-head">
+          <span style="font-size:18px" id="panelIcon">📦</span>
+          <span class="panel-title" id="panelTitle">Orders & Delivery</span>
+          <span class="panel-badge badge-blue" id="panelBadge">Live Data</span>
+        </div>
+        <div class="tab-bar">
+          <button class="ptab on" onclick="showTab('orders',this)">Orders</button>
+          <button class="ptab" onclick="showTab('delivery',this)">Delivery Tracking</button>
+          <button class="ptab" onclick="showTab('customers',this)">Customers</button>
+        </div>
+
+        <!-- ORDERS TAB -->
+        <div class="tab-content active" id="tab-orders">
+          <div class="tbl-wrap">
+            <table id="ordersTable">
+              <thead>
+                <tr>
+                  <th>Order ID</th><th>Customer</th><th>Product</th><th>Amount</th><th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="ordersTbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- DELIVERY TAB -->
+        <div class="tab-content" id="tab-delivery">
+          <div id="deliveryList"></div>
+        </div>
+
+        <!-- CUSTOMERS TAB -->
+        <div class="tab-content" id="tab-customers">
+          <div class="cust-list" id="custList"></div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- RIGHT: CHATBOT -->
+    <div class="chat-panel anim" style="animation-delay:.2s">
+      <div class="chat-head">
+        <div class="chat-avatar ca-shop" id="chatAvatar">🛍️</div>
+        <div class="chat-meta">
+          <div class="cn" id="chatName">ShopBot Assistant</div>
+          <div class="cs"><div class="live-dot"></div> Online · Instant replies</div>
+        </div>
+        <div class="ai-badge">Claude AI</div>
+      </div>
+      <div class="messages" id="messages"></div>
+      <div class="qr-bar" id="qrBar"></div>
+      <div class="chat-input-row">
+        <textarea class="cinp" id="cinp" rows="1" placeholder="Ask anything in English or Urdu…" onkeydown="onKey(event)"></textarea>
+        <button class="csend shop" id="csendBtn" onclick="doSend()" title="Send">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+        </button>
+      </div>
+      <div class="chat-foot">✦ NexBot AI · Built by <strong>Truellion Technologies</strong></div>
+    </div>
+
+  </div>
+</div><!-- /main -->
+</div><!-- /app -->
+
+<script>
+// ── DATA ──
+const DATA = {
+  shop: {
+    stats:[
+      {label:'Total Revenue',val:'Rs 2,84,500',sub:'This month',trend:'+18%',up:true,color:'blue'},
+      {label:'Orders Today',val:'47',sub:'8 pending dispatch',trend:'+12%',up:true,color:'green'},
+      {label:'Delivered',val:'312',sub:'Last 30 days',trend:'+5%',up:true,color:'amber'},
+      {label:'Cancelled',val:'9',sub:'This month',trend:'-3%',up:false,color:'purple'},
+    ],
+    orders:[
+      {id:'#ORD-8821',cust:'Ahmed Raza',product:'Nike Air Max',amount:'Rs 14,500',status:'shipped'},
+      {id:'#ORD-8820',cust:'Sara Khan',product:'iPhone Case',amount:'Rs 1,200',status:'delivered'},
+      {id:'#ORD-8819',cust:'Bilal Ahmed',product:'Wireless Earbuds',amount:'Rs 5,800',status:'processing'},
+      {id:'#ORD-8818',cust:'Fatima Malik',product:'Kurta Set',amount:'Rs 3,400',status:'delivered'},
+      {id:'#ORD-8817',cust:'Usman Ali',product:'Gaming Mouse',amount:'Rs 4,200',status:'cancelled'},
+      {id:'#ORD-8816',cust:'Hina Baig',product:'Perfume Bottle',amount:'Rs 6,700',status:'shipped'},
+    ],
+    delivery:[
+      {id:'#ORD-8821',name:'Ahmed Raza',dest:'Karachi, DHA Ph 6',eta:'Today, 4–6 PM',pct:75,icon:'🚚',col:'tf-blue'},
+      {id:'#ORD-8819',name:'Bilal Ahmed',dest:'Lahore, Gulberg III',eta:'Tomorrow, 12 PM',pct:30,icon:'📦',col:'tf-amber'},
+      {id:'#ORD-8816',name:'Hina Baig',dest:'Islamabad, F-8',eta:'Today, 7–9 PM',pct:55,icon:'🚚',col:'tf-blue'},
+      {id:'#ORD-8815',name:'Zara Sheikh',dest:'Faisalabad, Canal Rd',eta:'May 10',pct:10,icon:'🏭',col:'tf-amber'},
+    ],
+    customers:[
+      {init:'AR',name:'Ahmed Raza',email:'ahmed.raza@gmail.com',val:'Rs 42,800',orders:'7 orders',col:'av-blue'},
+      {init:'SK',name:'Sara Khan',email:'sara.k@outlook.com',val:'Rs 28,300',orders:'5 orders',col:'av-purple'},
+      {init:'FM',name:'Fatima Malik',email:'fatima@yahoo.com',val:'Rs 19,600',orders:'4 orders',col:'av-green'},
+      {init:'BA',name:'Bilal Ahmed',email:'bilal.a@gmail.com',val:'Rs 15,200',orders:'3 orders',col:'av-amber'},
+    ],
+    chat:{
+      name:'ShopBot Assistant',emoji:'🛍️',avatarClass:'ca-shop',sendClass:'shop',
+      greeting:'Hi! 👋 I\'m ShopBot.\n\nI can help you with:\n• Product search & recommendations\n• Order status & tracking\n• Returns & refunds\n• Deals & offers\n\nAsk in English or Urdu — both work! 😊',
+      system:`You are ShopBot, an AI assistant for a Pakistani e-commerce store. Help with products, orders, tracking, returns, and deals. Reply in the same language the user uses (English/Urdu/Roman Urdu). Be concise, helpful, and friendly. Use bullet points for lists. Use emojis occasionally.`,
+      qr:['Track my order','Best deals today','Return policy','New arrivals','Payment methods'],
+    }
+  },
+  health:{
+    stats:[
+      {label:'Appointments Today',val:'34',sub:'6 remaining',trend:'+8%',up:true,color:'green'},
+      {label:'Total Patients',val:'1,842',sub:'Registered this month',trend:'+22%',up:true,color:'blue'},
+      {label:'Tests Pending',val:'18',sub:'Lab reports due',trend:'-5%',up:true,color:'amber'},
+      {label:'Revenue',val:'Rs 1,62,000',sub:'This month',trend:'+11%',up:true,color:'purple'},
+    ],
+    orders:[
+      {id:'#APT-441',cust:'Nadia Hussain',product:'Cardiology',amount:'Rs 2,500',status:'delivered'},
+      {id:'#APT-440',cust:'Tariq Mehmood',product:'Blood Test',amount:'Rs 800',status:'shipped'},
+      {id:'#APT-439',cust:'Amna Siddiqui',product:'Dermatology',amount:'Rs 1,800',status:'processing'},
+      {id:'#APT-438',cust:'Kamran Shah',product:'X-Ray',amount:'Rs 1,200',status:'delivered'},
+      {id:'#APT-437',cust:'Rabia Noor',product:'General OPD',amount:'Rs 500',status:'cancelled'},
+      {id:'#APT-436',cust:'Zubair Hassan',product:'Dentistry',amount:'Rs 3,200',status:'shipped'},
+    ],
+    delivery:[
+      {id:'#APT-441',name:'Nadia Hussain',dest:'Report Ready · Collect at Counter',eta:'Ready Now',pct:100,icon:'✅',col:'tf-green'},
+      {id:'#APT-440',name:'Tariq Mehmood',dest:'Lab Processing · Block B',eta:'~2 hours',pct:60,icon:'🧪',col:'tf-blue'},
+      {id:'#APT-439',name:'Amna Siddiqui',dest:'Doctor Review Pending',eta:'Today EOD',pct:40,icon:'👨‍⚕️',col:'tf-amber'},
+      {id:'#APT-436',name:'Zubair Hassan',dest:'X-Ray Scan Scheduled',eta:'3:30 PM',pct:20,icon:'📋',col:'tf-amber'},
+    ],
+    customers:[
+      {init:'NH',name:'Nadia Hussain',email:'nadia.h@gmail.com',val:'Rs 12,400',orders:'6 visits',col:'av-blue'},
+      {init:'TM',name:'Tariq Mehmood',email:'tariq.m@hotmail.com',val:'Rs 8,900',orders:'4 visits',col:'av-green'},
+      {init:'AS',name:'Amna Siddiqui',email:'amna.s@gmail.com',val:'Rs 6,200',orders:'3 visits',col:'av-purple'},
+      {init:'KS',name:'Kamran Shah',email:'kamran.sh@gmail.com',val:'Rs 4,800',orders:'2 visits',col:'av-amber'},
+    ],
+    chat:{
+      name:'HealthBot Assistant',emoji:'🏥',avatarClass:'ca-health',sendClass:'health',
+      greeting:'Hello! 👋 I\'m HealthBot.\n\nI can help you with:\n• Booking appointments\n• Doctor information\n• Lab tests & reports\n• Clinic timings & location\n• Billing queries\n\n⚠️ I cannot diagnose conditions.\n\nAsk in English or Urdu! 😊',
+      system:`You are HealthBot, a compassionate AI assistant for a Pakistani health clinic. Help patients with appointments, doctor info, clinic timings, lab tests, and billing. NEVER diagnose or prescribe. For emergencies say: call 1122 or go to ER. Reply in the same language (English/Urdu/Roman Urdu). Be warm, clear, concise.`,
+      qr:['Book appointment','Find a doctor','Lab test info','Clinic hours','Emergency?'],
+    }
+  }
+};
+
+const STATUS_MAP={
+  delivered:{cls:'s-delivered',label:'Delivered'},
+  shipped:{cls:'s-shipped',label:'Dispatched'},
+  processing:{cls:'s-processing',label:'Processing'},
+  cancelled:{cls:'s-cancelled',label:'Cancelled'},
+};
+
+let mode='shop', hist=[], busy=false;
+
+// ── RENDER ──
+function render(m){
+  const d=DATA[m];
+  // Stats
+  document.getElementById('statsRow').innerHTML=d.stats.map(s=>`
+    <div class="stat-card ${s.color}">
+      <div class="stat-label">${s.label}</div>
+      <div class="stat-val ${s.color}">${s.val}</div>
+      <div class="stat-sub">${s.sub}</div>
+      <div class="stat-trend ${s.up?'trend-up':'trend-dn'}">${s.up?'↑':'↓'} ${s.trend}</div>
+    </div>`).join('');
+
+  // Orders
+  document.getElementById('ordersTbody').innerHTML=d.orders.map(o=>{
+    const st=STATUS_MAP[o.status];
+    return`<tr>
+      <td><span class="order-id">${o.id}</span></td>
+      <td><span class="cust-name">${o.cust}</span></td>
+      <td><span class="product-tag">${o.product}</span></td>
+      <td><span class="amount">${o.amount}</span></td>
+      <td><span class="status-chip ${st.cls}"><span class="s-dot"></span>${st.label}</span></td>
+    </tr>`;}).join('');
+
+  // Delivery
+  document.getElementById('deliveryList').innerHTML=d.delivery.map(t=>`
+    <div class="track-item">
+      <div class="track-icon" style="background:var(--surface2)">${t.icon}</div>
+      <div class="track-info">
+        <div class="ti-id">${t.id}</div>
+        <div class="ti-name">${t.name}</div>
+        <div class="ti-dest">${t.dest}</div>
+      </div>
+      <div class="track-right">
+        <div class="track-eta">${t.eta}</div>
+        <div class="track-bar"><div class="track-fill ${t.col}" style="width:${t.pct}%"></div></div>
+      </div>
+    </div>`).join('');
+
+  // Customers
+  document.getElementById('custList').innerHTML=d.customers.map(c=>`
+    <div class="cust-row">
+      <div class="avatar ${c.col}">${c.init}</div>
+      <div class="cust-info"><div class="cn">${c.name}</div><div class="ce">${c.email}</div></div>
+      <div class="cust-right"><div class="cv">${c.val}</div><div class="co">${c.orders}</div></div>
+    </div>`).join('');
+
+  // Chat
+  const ch=d.chat;
+  document.getElementById('chatAvatar').textContent=ch.emoji;
+  document.getElementById('chatAvatar').className=`chat-avatar ${ch.avatarClass}`;
+  document.getElementById('chatName').textContent=ch.name;
+  document.getElementById('csendBtn').className=`csend ${ch.sendClass}`;
+  document.getElementById('qrBar').innerHTML=ch.qr.map(q=>`<button class="qbtn" onclick="send('${q}')">${q}</button>`).join('');
+  document.getElementById('messages').innerHTML='';
+  addBot(ch.greeting);
+
+  // Panel label
+  if(m==='health'){
+    document.getElementById('panelIcon').textContent='🏥';
+    document.getElementById('panelTitle').textContent='Appointments & Reports';
+    document.getElementById('panelBadge').textContent='Live Data';
+  } else {
+    document.getElementById('panelIcon').textContent='📦';
+    document.getElementById('panelTitle').textContent='Orders & Delivery';
+    document.getElementById('panelBadge').textContent='Live Data';
+  }
+}
+
+function switchMode(m){
+  mode=m; hist=[];
+  document.getElementById('tabShop').className=`mtab${m==='shop'?' a-shop':''}`;
+  document.getElementById('tabHealth').className=`mtab${m==='health'?' a-health':''}`;
+  // Reset tabs
+  document.querySelectorAll('.tab-content').forEach(t=>t.classList.remove('active'));
+  document.getElementById('tab-orders').classList.add('active');
+  document.querySelectorAll('.ptab').forEach((t,i)=>{t.classList.toggle('on',i===0)});
+  render(m);
+}
+
+function showTab(name,el){
+  document.querySelectorAll('.tab-content').forEach(t=>t.classList.remove('active'));
+  document.getElementById('tab-'+name).classList.add('active');
+  document.querySelectorAll('.ptab').forEach(t=>t.classList.remove('on'));
+  el.classList.add('on');
+}
+
+// ── CHAT ──
+function addBot(txt){
+  const d=DATA[mode], w=document.getElementById('messages');
+  const div=document.createElement('div');
+  div.className='mrow bot';
+  div.innerHTML=`<div class="micon ${mode==='shop'?'mi-shop':'mi-health'}">${d.chat.emoji}</div><div class="mbub">${txt.replace(/\n/g,'<br>')}</div>`;
+  w.appendChild(div); w.scrollTop=w.scrollHeight;
+}
+function addUser(txt){
+  const w=document.getElementById('messages');
+  const div=document.createElement('div');
+  div.className=`mrow user ${mode}`;
+  div.innerHTML=`<div class="mbub">${txt}</div>`;
+  w.appendChild(div); w.scrollTop=w.scrollHeight;
+}
+function showTyping(){
+  const d=DATA[mode], w=document.getElementById('messages');
+  const div=document.createElement('div');
+  div.id='typing'; div.className='mrow bot';
+  div.innerHTML=`<div class="micon ${mode==='shop'?'mi-shop':'mi-health'}">${d.chat.emoji}</div><div class="mbub"><div class="typing-dots"><span></span><span></span><span></span></div></div>`;
+  w.appendChild(div); w.scrollTop=w.scrollHeight;
+}
+
+async function send(txt){
+  if(busy||!txt.trim())return;
+  busy=true;
+  document.getElementById('cinp').value='';
+  addUser(txt);
+  hist.push({role:'user',content:txt});
+  showTyping();
+  try{
+    const res=await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        model:'claude-sonnet-4-20250514',
+        max_tokens:1000,
+        system:DATA[mode].chat.system,
+        messages:hist
+      })
+    });
+    const data=await res.json();
+    document.getElementById('typing')?.remove();
+    const reply=data.content?.[0]?.text||"Sorry, something went wrong. Please try again. 🙏";
+    hist.push({role:'assistant',content:reply});
+    addBot(reply);
+  }catch{
+    document.getElementById('typing')?.remove();
+    addBot("Connection issue. Please try again. 🙏");
+  }
+  busy=false;
+}
+
+function doSend(){send(document.getElementById('cinp').value.trim())}
+function onKey(e){if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();doSend();}}
+
+switchMode('shop');
+</script>
+</body>
+</html>
